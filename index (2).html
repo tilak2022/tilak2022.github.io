@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>[YOUR NAME] — Personal Desktop</title>
+<style>
+  :root {
+    --bg: #07060f;
+    --bg-2: #0d0a1c;
+    --panel: #12102a;
+    --panel-2: #1a1640;
+    --ink: #e8fbff;
+    --muted: #9fb3d9;
+    --cyan: #22f0ff;
+    --magenta: #ff3df0;
+    --violet: #9b6bff;
+    --mint: #7dffb2;
+    --line: #3a3470;
+    --taskbar-h: 52px;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: var(--mono);
+    color: var(--ink);
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  button { font-family: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Desktop shell ---------- */
+  .desktop {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 70% 55% at 78% 18%, rgba(155, 107, 255, 0.22), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 12% 88%, rgba(34, 240, 255, 0.14), transparent 62%),
+      radial-gradient(ellipse 40% 35% at 55% 60%, rgba(255, 61, 240, 0.08), transparent 70%),
+      linear-gradient(180deg, #0b0918 0%, var(--bg) 55%, #05040b 100%);
+  }
+  .desktop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(34, 240, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34, 240, 255, 0.055) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 100%);
+    mask-image: radial-gradient(ellipse at center, #000 35%, transparent 100%);
+    pointer-events: none;
+  }
+  .desktop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+    z-index: 9000;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.65);
+    z-index: 9001;
+  }
+
+  /* ---------- Icons ---------- */
+  .icons {
+    position: absolute;
+    top: calc(22px + var(--safe-top));
+    left: calc(20px + var(--safe-left));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 10;
+  }
+  .icon {
+    width: 104px;
+    min-height: 104px;
+    padding: 10px 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+  .icon:hover, .icon:focus-visible {
+    background: rgba(34, 240, 255, 0.08);
+    border-color: rgba(34, 240, 255, 0.45);
+    outline: none;
+  }
+  .icon:focus-visible { box-shadow: 0 0 0 2px var(--cyan); }
+  .icon:active { transform: translateY(1px); }
+  .icon svg {
+    width: 52px;
+    height: 52px;
+    filter: drop-shadow(0 0 6px rgba(34, 240, 255, 0.55));
+  }
+  .icon span {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    text-align: center;
+    line-height: 1.25;
+    color: var(--ink);
+    text-shadow: 0 0 8px rgba(34, 240, 255, 0.6), 1px 1px 0 #000;
+  }
+  .icon.is-open span { color: var(--mint); }
+
+  .desktop-brand {
+    position: absolute;
+    right: calc(28px + var(--safe-right));
+    bottom: calc(var(--taskbar-h) + var(--safe-bottom) + 22px);
+    text-align: right;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.85;
+  }
+  .desktop-brand strong {
+    display: block;
+    font-size: clamp(22px, 3vw, 38px);
+    letter-spacing: 0.08em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(34, 240, 255, 0.75);
+    text-shadow: 0 0 18px rgba(255, 61, 240, 0.35);
+  }
+  .desktop-brand small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---------- Windows ---------- */
+  .window {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    width: min(520px, calc(100% - 32px));
+    max-height: calc(100% - var(--taskbar-h) - var(--safe-bottom) - 36px);
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 2px solid #5d55b8;
+    box-shadow:
+      0 0 0 1px #07060f,
+      0 0 0 3px rgba(34, 240, 255, 0.18),
+      0 18px 40px rgba(0, 0, 0, 0.55),
+      0 0 28px rgba(155, 107, 255, 0.22);
+    z-index: 100;
+    opacity: 0;
+    transform: scale(0.96);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .window.is-open { opacity: 1; transform: none; }
+  .window.is-active {
+    border-color: var(--cyan);
+    box-shadow:
+      0 0 0 1px #07060f,
+      0 0 0 3px rgba(34, 240, 255, 0.35),
+      0 18px 44px rgba(0, 0, 0, 0.6),
+      0 0 34px rgba(34, 240, 255, 0.28);
+  }
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 4px 4px 4px 10px;
+    background: linear-gradient(90deg, #2a1f6b, #5a1f78 55%, #1d4f6e);
+    border-bottom: 2px solid #07060f;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+    touch-action: none;
+  }
+  .window:not(.is-active) .titlebar {
+    background: linear-gradient(90deg, #221c45, #2e2248 60%, #1b2a3c);
+  }
+  .titlebar .tb-icon { width: 18px; height: 18px; flex: none; }
+  .titlebar h2 {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  .win-btn {
+    flex: none;
+    width: 30px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    background: linear-gradient(180deg, #3a3478, #221d4c);
+    border: 1px solid #8d84e0;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.25), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .win-btn:hover { filter: brightness(1.25); }
+  .win-btn:active { box-shadow: inset -1px -1px 0 rgba(255, 255, 255, 0.2), inset 1px 1px 0 rgba(0, 0, 0, 0.6); }
+  .win-btn:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; }
+  .win-btn.close { color: #fff; background: linear-gradient(180deg, #b3267f, #6d1250); border-color: #ff7ae0; }
+  .win-btn.close:hover { background: linear-gradient(180deg, #e03aa3, #8f1a6a); }
+  .win-body {
+    padding: 18px 18px 20px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #dbe9ff;
+  }
+  .win-body h3 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(34, 240, 255, 0.45);
+  }
+  .win-body .tagline { margin: 0 0 14px; color: var(--magenta); text-shadow: 0 0 10px rgba(255, 61, 240, 0.35); }
+  .win-body p { margin: 0 0 12px; }
+  .win-body .hint {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(125, 255, 178, 0.35);
+    font-size: 12px;
+    color: var(--mint);
+  }
+  .ph {
+    color: var(--mint);
+    background: rgba(125, 255, 178, 0.07);
+    border-bottom: 1px dotted rgba(125, 255, 178, 0.6);
+    padding: 0 3px;
+  }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .list li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    background: rgba(7, 6, 15, 0.55);
+    border: 1px solid var(--line);
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.35);
+  }
+  .list li::before { content: "▸"; color: var(--magenta); flex: none; }
+  .cards { display: grid; gap: 12px; }
+  .card {
+    padding: 12px 14px;
+    background: rgba(7, 6, 15, 0.55);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--violet);
+  }
+  .card h4 { margin: 0 0 4px; font-size: 15px; color: var(--mint); }
+  .card p { margin: 0 0 6px; }
+  .card a, .contact-list a { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; word-break: break-word; }
+  .card a:hover, .contact-list a:hover { color: var(--magenta); }
+  .contact-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .contact-list li {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 10px;
+    align-items: baseline;
+    padding: 10px 12px;
+    background: rgba(7, 6, 15, 0.55);
+    border: 1px solid var(--line);
+  }
+  .contact-list .k { color: var(--muted); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .statusbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    background: rgba(7, 6, 15, 0.6);
+  }
+
+  /* ---------- Taskbar ---------- */
+  .taskbar {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: calc(var(--taskbar-h) + var(--safe-bottom));
+    padding: 6px calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #1c1740, #0e0b22);
+    border-top: 2px solid #5d55b8;
+    box-shadow: inset 0 1px 0 rgba(34, 240, 255, 0.35), 0 -6px 24px rgba(0, 0, 0, 0.45);
+    z-index: 8000;
+  }
+  .start-btn {
+    flex: none;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    background: linear-gradient(180deg, #2c2666, #1a1640);
+    border: 1px solid #7d74d6;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.22), inset -1px -1px 0 rgba(0, 0, 0, 0.55), 0 0 12px rgba(155, 107, 255, 0.25);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-btn svg { width: 18px; height: 18px; }
+  .start-btn[aria-expanded="true"], .start-btn:hover { border-color: var(--cyan); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.22), 0 0 14px rgba(34, 240, 255, 0.45); }
+  .start-btn:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; }
+  .task-items {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .task-items::-webkit-scrollbar { display: none; }
+  .task-item {
+    flex: none;
+    height: 36px;
+    max-width: 170px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: #15122f;
+    border: 1px solid #4a4388;
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .task-item svg { width: 16px; height: 16px; flex: none; }
+  .task-item.is-active {
+    background: #26205a;
+    border-color: var(--cyan);
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.15), 0 0 10px rgba(34, 240, 255, 0.3);
+  }
+  .task-item.is-min { opacity: 0.7; border-style: dashed; }
+  .clock {
+    flex: none;
+    min-width: 92px;
+    padding: 3px 10px;
+    text-align: center;
+    line-height: 1.25;
+    background: #07060f;
+    border: 1px solid #4a4388;
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.7), inset -1px -1px 0 rgba(125, 255, 178, 0.12);
+  }
+  .clock .time {
+    display: block;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--mint);
+    text-shadow: 0 0 8px rgba(125, 255, 178, 0.6);
+  }
+  .clock .date { display: block; font-size: 11px; color: var(--muted); }
+
+  /* ---------- Start menu ---------- */
+  .start-menu {
+    position: absolute;
+    left: calc(8px + var(--safe-left));
+    bottom: calc(var(--taskbar-h) + var(--safe-bottom) + 4px);
+    width: min(260px, calc(100% - 16px));
+    display: flex;
+    background: var(--panel);
+    border: 2px solid #5d55b8;
+    box-shadow: 0 0 0 1px #07060f, 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 24px rgba(155, 107, 255, 0.3);
+    z-index: 8500;
+  }
+  .start-menu .rail {
+    width: 30px;
+    flex: none;
+    background: linear-gradient(180deg, var(--magenta), var(--violet) 50%, var(--cyan));
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 8px 0;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    font-size: 13px;
+    color: #07060f;
+  }
+  .start-menu ul { list-style: none; margin: 0; padding: 6px; flex: 1; }
+  .start-menu button {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    font-size: 14px;
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-menu button:hover, .start-menu button:focus-visible { background: rgba(34, 240, 255, 0.12); border-color: rgba(34, 240, 255, 0.5); outline: none; }
+  .start-menu svg { width: 24px; height: 24px; flex: none; }
+
+  /* ---------- Boot screen ---------- */
+  .boot {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(24px + var(--safe-top)) calc(20px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left));
+    background: #030208;
+    color: var(--mint);
+    transition: opacity 0.35s ease;
+    cursor: pointer;
+  }
+  .boot.is-done { opacity: 0; pointer-events: none; }
+  .boot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+  }
+  .boot-inner { width: min(640px, 100%); margin: 0 auto; position: relative; z-index: 1; }
+  .boot-logo {
+    font-size: clamp(20px, 5vw, 34px);
+    letter-spacing: 0.14em;
+    color: var(--cyan);
+    text-shadow: 0 0 14px rgba(34, 240, 255, 0.7);
+    margin-bottom: 18px;
+  }
+  .boot-lines { min-height: 9.5em; font-size: clamp(12px, 3.2vw, 15px); line-height: 1.6; }
+  .boot-lines div { white-space: pre-wrap; }
+  .boot-lines .ok { color: var(--mint); }
+  .boot-lines .mag { color: var(--magenta); }
+  .progress {
+    margin-top: 18px;
+    height: 16px;
+    border: 1px solid var(--cyan);
+    padding: 2px;
+    box-shadow: 0 0 12px rgba(34, 240, 255, 0.35);
+  }
+  .progress > i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: repeating-linear-gradient(90deg, var(--cyan) 0 10px, rgba(34, 240, 255, 0.35) 10px 13px);
+    box-shadow: 0 0 10px rgba(34, 240, 255, 0.8);
+  }
+  .boot-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 12px; }
+  .boot-pct { font-size: 12px; color: var(--muted); }
+  .skip-btn {
+    min-height: 44px;
+    min-width: 96px;
+    padding: 8px 16px;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    background: #15122f;
+    border: 1px solid var(--magenta);
+    box-shadow: 0 0 12px rgba(255, 61, 240, 0.35), inset 1px 1px 0 rgba(255, 255, 255, 0.15);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .skip-btn:hover, .skip-btn:focus-visible { border-color: var(--cyan); outline: none; }
+  .cursor-blink::after { content: "▌"; animation: blink 0.8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- Phone layout ---------- */
+  @media (max-width: 680px) {
+    .icons {
+      top: calc(18px + var(--safe-top));
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      justify-items: center;
+    }
+    .icon { width: 100%; max-width: 170px; min-height: 112px; padding: 12px 6px; }
+    .icon svg { width: 56px; height: 56px; }
+    .icon span { font-size: 14px; }
+    .desktop-brand { display: none; }
+
+    .window {
+      left: calc(10px + var(--safe-left)) !important;
+      right: calc(10px + var(--safe-right)) !important;
+      top: calc(12px + var(--safe-top)) !important;
+      width: auto !important;
+      max-height: calc(100% - var(--taskbar-h) - var(--safe-bottom) - var(--safe-top) - 24px);
+      bottom: auto;
+    }
+    .titlebar { cursor: default; min-height: 48px; touch-action: manipulation; }
+    .win-btn { width: 44px; height: 40px; font-size: 20px; }
+    .win-body { font-size: 15px; padding: 16px 14px 18px; }
+    .contact-list li { grid-template-columns: 1fr; gap: 2px; }
+    .start-btn span { display: none; }
+    .start-btn { padding: 0 10px; }
+    .task-item { max-width: 120px; }
+    .task-item .label-long { display: none; }
+    .clock { min-width: 78px; padding: 3px 6px; }
+  }
+  /* Phones: taskbar buttons become icon-only so all four fit beside the clock */
+  @media (max-width: 680px) {
+    .task-item .task-label { display: none; }
+    .task-item { min-width: 42px; justify-content: center; padding: 0 10px; }
+    .task-item svg { width: 20px; height: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .window, .boot { transition: none; }
+    .cursor-blink::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== BOOT SCREEN ===================== -->
+<div class="boot" id="boot" role="dialog" aria-label="Boot sequence">
+  <div class="boot-inner">
+    <div class="boot-logo">NEON BIOS v2.6</div>
+    <div class="boot-lines" id="bootLines" aria-live="polite"></div>
+    <div class="progress" aria-hidden="true"><i id="bootBar"></i></div>
+    <div class="boot-foot">
+      <span class="boot-pct" id="bootPct">Loading 0%</span>
+      <button type="button" class="skip-btn" id="skipBtn">Skip ▸</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DESKTOP ===================== -->
+<div class="desktop" id="desktop">
+
+  <!-- Inline SVG icon symbols (shared by desktop icons, title bars, taskbar and menu) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="ico-about" viewBox="0 0 32 32">
+        <rect x="3" y="4" width="26" height="22" rx="1" fill="#12102a" stroke="#22f0ff" stroke-width="2"/>
+        <rect x="3" y="4" width="26" height="5" fill="#22f0ff"/>
+        <circle cx="6.5" cy="6.5" r="1" fill="#07060f"/><circle cx="9.5" cy="6.5" r="1" fill="#07060f"/>
+        <circle cx="16" cy="15" r="3.2" fill="#ff3df0"/>
+        <path d="M10 23c0-3.6 2.7-5.5 6-5.5s6 1.9 6 5.5z" fill="#9b6bff"/>
+        <rect x="12" y="27" width="8" height="2" fill="#7dffb2"/>
+      </symbol>
+      <symbol id="ico-interests" viewBox="0 0 32 32">
+        <path d="M16 3l3.6 8.2 8.9.8-6.7 5.9 2 8.7L16 22l-7.8 4.6 2-8.7L3.5 12l8.9-.8z" fill="#ff3df0" stroke="#ff9df6" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M16 9.5l1.7 3.9 4.2.4-3.2 2.8 1 4.1L16 18.5l-3.7 2.2 1-4.1-3.2-2.8 4.2-.4z" fill="#7dffb2"/>
+        <rect x="5" y="28" width="22" height="2" fill="#22f0ff"/>
+      </symbol>
+      <symbol id="ico-projects" viewBox="0 0 32 32">
+        <path d="M3 8h9l3 3h14v16H3z" fill="#1a1640" stroke="#9b6bff" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M3 13h26v14H3z" fill="#221d4c" stroke="#22f0ff" stroke-width="1.5"/>
+        <path d="M12 17l-3.5 3.5L12 24M20 17l3.5 3.5L20 24" fill="none" stroke="#7dffb2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M17.5 16.5l-3 8" stroke="#ff3df0" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="ico-contact" viewBox="0 0 32 32">
+        <rect x="3" y="7" width="26" height="19" rx="1" fill="#12102a" stroke="#22f0ff" stroke-width="2"/>
+        <path d="M4 8.5L16 18 28 8.5" fill="none" stroke="#ff3df0" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M4 25l8.5-8M28 25l-8.5-8" stroke="#9b6bff" stroke-width="1.6"/>
+        <circle cx="26" cy="8" r="3.5" fill="#7dffb2" stroke="#07060f" stroke-width="1"/>
+      </symbol>
+      <symbol id="ico-system" viewBox="0 0 32 32">
+        <rect x="3" y="3" width="12" height="12" fill="#22f0ff"/>
+        <rect x="17" y="3" width="12" height="12" fill="#ff3df0"/>
+        <rect x="3" y="17" width="12" height="12" fill="#9b6bff"/>
+        <rect x="17" y="17" width="12" height="12" fill="#7dffb2"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <nav class="icons" aria-label="Desktop icons">
+    <button type="button" class="icon" data-open="about" aria-haspopup="dialog">
+      <svg aria-hidden="true"><use href="#ico-about"/></svg><span>About Me</span>
+    </button>
+    <button type="button" class="icon" data-open="interests" aria-haspopup="dialog">
+      <svg aria-hidden="true"><use href="#ico-interests"/></svg><span>My Interests</span>
+    </button>
+    <button type="button" class="icon" data-open="projects" aria-haspopup="dialog">
+      <svg aria-hidden="true"><use href="#ico-projects"/></svg><span>Projects</span>
+    </button>
+    <button type="button" class="icon" data-open="contact" aria-haspopup="dialog">
+      <svg aria-hidden="true"><use href="#ico-contact"/></svg><span>Contact</span>
+    </button>
+  </nav>
+
+  <!-- EDIT HERE: optional desktop watermark text (shown on wider screens only) -->
+  <div class="desktop-brand" aria-hidden="true">
+    <strong>[YOUR NAME]</strong>
+    <small>[Your Role / Tagline]</small>
+  </div>
+  <!-- END EDIT -->
+
+  <!-- ===================== ABOUT ME WINDOW ===================== -->
+  <section class="window" id="win-about" role="dialog" aria-labelledby="title-about" hidden data-win="about">
+    <header class="titlebar">
+      <svg class="tb-icon" aria-hidden="true"><use href="#ico-about"/></svg>
+      <h2 id="title-about">About Me</h2>
+      <button type="button" class="win-btn min" data-min="about" aria-label="Minimize About Me" title="Minimize">&#8211;</button>
+      <button type="button" class="win-btn close" data-close="about" aria-label="Close About Me" title="Close">&times;</button>
+    </header>
+    <div class="win-body">
+      <!-- EDIT HERE: About Me details -->
+      <h3><span class="ph">[YOUR NAME]</span></h3>
+      <p class="tagline"><span class="ph">[Your Role / Tagline]</span></p>
+      <p><span class="ph">[Your Bio Paragraph]</span></p>
+      <p><span class="ph">[Optional second paragraph about you]</span></p>
+      <!-- END EDIT -->
+      <p class="hint">&gt; Tip: edit the placeholders in index.html to add your details.</p>
+    </div>
+    <div class="statusbar"><span>about.txt</span><span>Ready</span></div>
+  </section>
+
+  <!-- ===================== MY INTERESTS WINDOW ===================== -->
+  <section class="window" id="win-interests" role="dialog" aria-labelledby="title-interests" hidden data-win="interests">
+    <header class="titlebar">
+      <svg class="tb-icon" aria-hidden="true"><use href="#ico-interests"/></svg>
+      <h2 id="title-interests">My Interests</h2>
+      <button type="button" class="win-btn min" data-min="interests" aria-label="Minimize My Interests" title="Minimize">&#8211;</button>
+      <button type="button" class="win-btn close" data-close="interests" aria-label="Close My Interests" title="Close">&times;</button>
+    </header>
+    <div class="win-body">
+      <p>Things I enjoy:</p>
+      <!-- EDIT HERE: Interests list (add or remove <li> items as needed) -->
+      <ul class="list">
+        <li><span><span class="ph">[Interest #1]</span> — <span class="ph">[Short note about interest #1]</span></span></li>
+        <li><span><span class="ph">[Interest #2]</span> — <span class="ph">[Short note about interest #2]</span></span></li>
+        <li><span><span class="ph">[Interest #3]</span> — <span class="ph">[Short note about interest #3]</span></span></li>
+        <li><span><span class="ph">[Interest #4]</span> — <span class="ph">[Short note about interest #4]</span></span></li>
+      </ul>
+      <!-- END EDIT -->
+    </div>
+    <div class="statusbar"><span>interests.lst</span><span>Ready</span></div>
+  </section>
+
+  <!-- ===================== PROJECTS WINDOW ===================== -->
+  <section class="window" id="win-projects" role="dialog" aria-labelledby="title-projects" hidden data-win="projects">
+    <header class="titlebar">
+      <svg class="tb-icon" aria-hidden="true"><use href="#ico-projects"/></svg>
+      <h2 id="title-projects">Projects</h2>
+      <button type="button" class="win-btn min" data-min="projects" aria-label="Minimize Projects" title="Minimize">&#8211;</button>
+      <button type="button" class="win-btn close" data-close="projects" aria-label="Close Projects" title="Close">&times;</button>
+    </header>
+    <div class="win-body">
+      <!-- EDIT HERE: Projects (duplicate a .card block to add more; replace href="#" with your project link) -->
+      <div class="cards">
+        <article class="card">
+          <h4><span class="ph">[Project Title #1]</span></h4>
+          <p><span class="ph">[Short project description #1]</span></p>
+          <a href="#"><span class="ph">[Project Link #1]</span></a>
+        </article>
+        <article class="card">
+          <h4><span class="ph">[Project Title #2]</span></h4>
+          <p><span class="ph">[Short project description #2]</span></p>
+          <a href="#"><span class="ph">[Project Link #2]</span></a>
+        </article>
+        <article class="card">
+          <h4><span class="ph">[Project Title #3]</span></h4>
+          <p><span class="ph">[Short project description #3]</span></p>
+          <a href="#"><span class="ph">[Project Link #3]</span></a>
+        </article>
+      </div>
+      <!-- END EDIT -->
+    </div>
+    <div class="statusbar"><span>projects/</span><span>3 items</span></div>
+  </section>
+
+  <!-- ===================== CONTACT WINDOW ===================== -->
+  <section class="window" id="win-contact" role="dialog" aria-labelledby="title-contact" hidden data-win="contact">
+    <header class="titlebar">
+      <svg class="tb-icon" aria-hidden="true"><use href="#ico-contact"/></svg>
+      <h2 id="title-contact">Contact</h2>
+      <button type="button" class="win-btn min" data-min="contact" aria-label="Minimize Contact" title="Minimize">&#8211;</button>
+      <button type="button" class="win-btn close" data-close="contact" aria-label="Close Contact" title="Close">&times;</button>
+    </header>
+    <div class="win-body">
+      <p>Find me here:</p>
+      <!-- EDIT HERE: Contact details (replace mailto and href values with your real links) -->
+      <ul class="contact-list">
+        <li><span class="k">Email</span><a href="mailto:your.email@example.com"><span class="ph">your.email@example.com</span></a></li>
+        <li><span class="k">Social</span><a href="#"><span class="ph">@yourhandle</span></a></li>
+        <li><span class="k">Website</span><a href="#"><span class="ph">[Your Website URL]</span></a></li>
+        <li><span class="k">Location</span><span class="ph">[Your Location]</span></li>
+      </ul>
+      <!-- END EDIT -->
+    </div>
+    <div class="statusbar"><span>contact.cfg</span><span>Ready</span></div>
+  </section>
+
+  <!-- ===================== START MENU ===================== -->
+  <div class="start-menu" id="startMenu" hidden role="menu" aria-label="System menu">
+    <div class="rail" aria-hidden="true">SYSTEM</div>
+    <ul>
+      <li role="none"><button type="button" role="menuitem" data-open="about"><svg aria-hidden="true"><use href="#ico-about"/></svg>About Me</button></li>
+      <li role="none"><button type="button" role="menuitem" data-open="interests"><svg aria-hidden="true"><use href="#ico-interests"/></svg>My Interests</button></li>
+      <li role="none"><button type="button" role="menuitem" data-open="projects"><svg aria-hidden="true"><use href="#ico-projects"/></svg>Projects</button></li>
+      <li role="none"><button type="button" role="menuitem" data-open="contact"><svg aria-hidden="true"><use href="#ico-contact"/></svg>Contact</button></li>
+    </ul>
+  </div>
+
+  <!-- ===================== TASKBAR ===================== -->
+  <footer class="taskbar">
+    <button type="button" class="start-btn" id="startBtn" aria-expanded="false" aria-controls="startMenu">
+      <svg aria-hidden="true"><use href="#ico-system"/></svg><span>Start</span>
+    </button>
+    <div class="task-items" id="taskItems" aria-label="Open windows"></div>
+    <div class="clock" id="clock" title="Local time">
+      <time class="time" id="clockTime">--:--:--</time>
+      <time class="date" id="clockDate">--- --</time>
+    </div>
+  </footer>
+
+  <div class="vignette" aria-hidden="true"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var IDS = ["about", "interests", "projects", "contact"];
+  var LABELS = { about: "About Me", interests: "My Interests", projects: "Projects", contact: "Contact" };
+  var ICONS = { about: "ico-about", interests: "ico-interests", projects: "ico-projects", contact: "ico-contact" };
+  var MOBILE_Q = "(max-width: 680px)";
+
+  var state = {};
+  IDS.forEach(function (id) { state[id] = { open: false, minimized: false }; });
+  var zTop = 100;
+  var cascade = 0;
+  var activeId = null;
+
+  var desktop = document.getElementById("desktop");
+  var taskItems = document.getElementById("taskItems");
+  var startBtn = document.getElementById("startBtn");
+  var startMenu = document.getElementById("startMenu");
+
+  function win(id) { return document.getElementById("win-" + id); }
+  function isMobile() { return window.matchMedia(MOBILE_Q).matches; }
+  function taskbarHeight() {
+    var tb = document.querySelector(".taskbar");
+    return tb ? tb.offsetHeight : 52;
+  }
+
+  /* ---------- Focus / z-index ---------- */
+  function focusWindow(id) {
+    if (!state[id].open || state[id].minimized) return;
+    zTop += 1;
+    win(id).style.zIndex = String(zTop);
+    activeId = id;
+    IDS.forEach(function (k) { win(k).classList.toggle("is-active", k === id); });
+    renderTasks();
+  }
+
+  function topVisible() {
+    var best = null, bestZ = -1;
+    IDS.forEach(function (k) {
+      if (state[k].open && !state[k].minimized) {
+        var z = parseInt(win(k).style.zIndex || "0", 10);
+        if (z > bestZ) { bestZ = z; best = k; }
+      }
+    });
+    return best;
+  }
+
+  function refocus() {
+    activeId = null;
+    IDS.forEach(function (k) { win(k).classList.remove("is-active"); });
+    var t = topVisible();
+    if (t) focusWindow(t); else renderTasks();
+  }
+
+  /* ---------- Placement ---------- */
+  function placeWindow(id) {
+    var el = win(id);
+    if (isMobile()) { el.style.left = ""; el.style.top = ""; return; }
+    var dw = desktop.clientWidth, dh = desktop.clientHeight;
+    var w = el.offsetWidth, h = el.offsetHeight;
+    var step = 30;
+    var baseX = Math.max(130, Math.round(dw * 0.2));
+    var baseY = 36;
+    var x = baseX + (cascade % 6) * step;
+    var y = baseY + (cascade % 6) * step;
+    cascade += 1;
+    el.style.left = clamp(x, 0, Math.max(0, dw - w)) + "px";
+    el.style.top = clamp(y, 0, Math.max(0, dh - taskbarHeight() - Math.min(h, 40))) + "px";
+  }
+
+  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+
+  function clampIntoView(id) {
+    var el = win(id);
+    if (isMobile() || el.hidden) return;
+    var dw = desktop.clientWidth, dh = desktop.clientHeight;
+    var x = parseFloat(el.style.left) || 0;
+    var y = parseFloat(el.style.top) || 0;
+    var w = el.offsetWidth;
+    // Keep the whole title bar reachable: window can't leave left/right/top, and title bar stays above taskbar.
+    x = clamp(x, Math.min(0, dw - w), Math.max(0, dw - 80));
+    if (w <= dw) x = clamp(x, 0, dw - w);
+    y = clamp(y, 0, Math.max(0, dh - taskbarHeight() - 38));
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+  }
+
+  /* ---------- Open / close / minimize ---------- */
+  function openWindow(id) {
+    closeMenu();
+    var el = win(id);
+    var s = state[id];
+    if (!s.open) {
+      s.open = true;
+      s.minimized = false;
+      el.hidden = false;
+      placeWindow(id);
+      // force reflow so the open transition plays
+      void el.offsetWidth;
+      el.classList.add("is-open");
+    } else if (s.minimized) {
+      s.minimized = false;
+      el.hidden = false;
+      void el.offsetWidth;
+      el.classList.add("is-open");
+    }
+    focusWindow(id);
+    updateIcons();
+    var c = el.querySelector(".close");
+    if (c && !isMobile()) c.focus({ preventScroll: true });
+  }
+
+  function closeWindow(id) {
+    var el = win(id);
+    state[id].open = false;
+    state[id].minimized = false;
+    el.classList.remove("is-open", "is-active");
+    el.hidden = true;
+    updateIcons();
+    refocus();
+    var icon = document.querySelector('.icon[data-open="' + id + '"]');
+    if (icon) icon.focus({ preventScroll: true });
+  }
+
+  function minimizeWindow(id) {
+    var el = win(id);
+    if (!state[id].open) return;
+    state[id].minimized = true;
+    el.classList.remove("is-open", "is-active");
+    el.hidden = true;
+    refocus();
+  }
+
+  function updateIcons() {
+    document.querySelectorAll(".icon[data-open]").forEach(function (b) {
+      b.classList.toggle("is-open", state[b.getAttribute("data-open")].open);
+    });
+  }
+
+  /* ---------- Taskbar buttons ---------- */
+  function renderTasks() {
+    taskItems.innerHTML = "";
+    IDS.forEach(function (id) {
+      if (!state[id].open) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "task-item";
+      b.setAttribute("data-task", id);
+      var isActive = activeId === id && !state[id].minimized;
+      if (isActive) b.classList.add("is-active");
+      if (state[id].minimized) b.classList.add("is-min");
+      b.setAttribute("aria-pressed", isActive ? "true" : "false");
+      b.title = LABELS[id];
+      b.innerHTML = '<svg aria-hidden="true"><use href="#' + ICONS[id] + '"/></svg><span class="task-label">' + LABELS[id] + "</span>";
+      b.addEventListener("click", function () {
+        if (state[id].minimized) { openWindow(id); }
+        else if (activeId === id) { minimizeWindow(id); }
+        else { focusWindow(id); }
+      });
+      taskItems.appendChild(b);
+    });
+  }
+
+  /* ---------- Start menu ---------- */
+  function openMenu() { startMenu.hidden = false; startBtn.setAttribute("aria-expanded", "true"); }
+  function closeMenu() { startMenu.hidden = true; startBtn.setAttribute("aria-expanded", "false"); }
+  startBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (startMenu.hidden) openMenu(); else closeMenu();
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!startMenu.hidden && !startMenu.contains(e.target) && !startBtn.contains(e.target)) closeMenu();
+  });
+
+  /* ---------- Icon / menu / window buttons ---------- */
+  document.querySelectorAll("[data-open]").forEach(function (b) {
+    b.addEventListener("click", function () { openWindow(b.getAttribute("data-open")); });
+  });
+  document.querySelectorAll("[data-close]").forEach(function (b) {
+    b.addEventListener("click", function (e) { e.stopPropagation(); closeWindow(b.getAttribute("data-close")); });
+  });
+  document.querySelectorAll("[data-min]").forEach(function (b) {
+    b.addEventListener("click", function (e) { e.stopPropagation(); minimizeWindow(b.getAttribute("data-min")); });
+  });
+  IDS.forEach(function (id) {
+    win(id).addEventListener("pointerdown", function () {
+      if (activeId !== id) focusWindow(id);
+    });
+  });
+
+  /* ---------- Keyboard ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (!bootDone) { finishBoot(); return; }
+      if (!startMenu.hidden) { closeMenu(); startBtn.focus(); return; }
+      var t = topVisible();
+      if (t) closeWindow(t);
+    }
+  });
+
+  /* ---------- Dragging (desktop only) ---------- */
+  IDS.forEach(function (id) {
+    var el = win(id);
+    var bar = el.querySelector(".titlebar");
+    var drag = null;
+    bar.addEventListener("pointerdown", function (e) {
+      if (isMobile()) return;
+      if (e.target.closest(".win-btn")) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      drag = {
+        pid: e.pointerId,
+        dx: e.clientX - (parseFloat(el.style.left) || 0),
+        dy: e.clientY - (parseFloat(el.style.top) || 0)
+      };
+      try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    bar.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.pid) return;
+      var dw = desktop.clientWidth, dh = desktop.clientHeight;
+      var w = el.offsetWidth;
+      var x = e.clientX - drag.dx;
+      var y = e.clientY - drag.dy;
+      x = w <= dw ? clamp(x, 0, dw - w) : clamp(x, dw - w, 0);
+      y = clamp(y, 0, Math.max(0, dh - taskbarHeight() - 38));
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+    });
+    function endDrag(e) {
+      if (!drag || (e && e.pointerId !== drag.pid)) return;
+      try { bar.releasePointerCapture(drag.pid); } catch (err) {}
+      drag = null;
+    }
+    bar.addEventListener("pointerup", endDrag);
+    bar.addEventListener("pointercancel", endDrag);
+  });
+
+  window.addEventListener("resize", function () {
+    IDS.forEach(function (id) { if (state[id].open) clampIntoView(id); });
+  });
+
+  /* ---------- Clock ---------- */
+  var clockTime = document.getElementById("clockTime");
+  var clockDate = document.getElementById("clockDate");
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function tick() {
+    var d = new Date();
+    var t = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+    clockTime.textContent = t;
+    clockTime.setAttribute("datetime", d.toISOString());
+    var dateStr;
+    try {
+      dateStr = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    } catch (err) {
+      dateStr = d.toDateString();
+    }
+    clockDate.textContent = dateStr;
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  /* ---------- Boot sequence ---------- */
+  var boot = document.getElementById("boot");
+  var bootLines = document.getElementById("bootLines");
+  var bootBar = document.getElementById("bootBar");
+  var bootPct = document.getElementById("bootPct");
+  var skipBtn = document.getElementById("skipBtn");
+  var bootDone = false;
+  var timers = [];
+
+  var LINES = [
+    { t: "NEON BIOS (C) Personal Systems", c: "" },
+    { t: "CPU .............. NEON-86 @ 66 MHz", c: "" },
+    { t: "Memory test ...... 640K OK", c: "ok" },
+    { t: "Detecting display  CRT / neon palette", c: "" },
+    { t: "Loading desktop .. About · Interests · Projects · Contact", c: "mag" },
+    { t: "System ready.", c: "ok" }
+  ];
+  var BOOT_MS = 2100;
+
+  function addLine(line) {
+    var d = document.createElement("div");
+    if (line.c) d.className = line.c;
+    d.textContent = line.t;
+    bootLines.appendChild(d);
+  }
+
+  function finishBoot() {
+    if (bootDone) return;
+    bootDone = true;
+    timers.forEach(clearTimeout);
+    bootBar.style.width = "100%";
+    boot.classList.add("is-done");
+    setTimeout(function () { boot.hidden = true; }, 380);
+    var first = document.querySelector(".icon");
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  LINES.forEach(function (line, i) {
+    timers.push(setTimeout(function () { addLine(line); }, 120 + i * 260));
+  });
+
+  var start = performance.now();
+  function progress(now) {
+    if (bootDone) return;
+    var p = Math.min(1, (now - start) / BOOT_MS);
+    var pct = Math.round(p * 100);
+    bootBar.style.width = pct + "%";
+    bootPct.textContent = "Loading " + pct + "%";
+    if (p < 1) requestAnimationFrame(progress);
+    else timers.push(setTimeout(finishBoot, 150));
+  }
+  requestAnimationFrame(progress);
+
+  skipBtn.addEventListener("click", function (e) { e.stopPropagation(); finishBoot(); });
+  boot.addEventListener("pointerdown", function (e) {
+    if (e.target.closest(".skip-btn")) return;
+    finishBoot();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!bootDone && e.key !== "Tab") finishBoot();
+  });
+  skipBtn.focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>
