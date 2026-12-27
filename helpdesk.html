@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helpdesk Ticket Tracker</title>
+<style>
+body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;background:#07060f;color:#e8fbff}
+main{max-width:640px;margin:auto}h1{color:#22f0ff}a{color:#7dffb2}
+input,select,textarea,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3470;background:#12102a;color:inherit;box-sizing:border-box}
+input,textarea,.full{width:100%;margin-bottom:8px}
+button{cursor:pointer;background:#9b6bff;color:#07060f;font-weight:700}
+.t{border:1px solid #3a3470;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+</style></head><body><main>
+<p><a href="index.html">← Back to desktop</a></p>
+<h1>Helpdesk Tracker</h1>
+<p>Demo: tickets are saved only in this browser. Please don’t enter real personal details.</p>
+<form id="f">
+<input id="name" placeholder="Name" required>
+<input id="title" placeholder="Issue (e.g. Printer not working)" required>
+<textarea id="desc" placeholder="Description"></textarea>
+<select id="cat" class="full"><option>Password</option><option>Hardware</option><option>Software</option><option>Network</option></select>
+<button class="full">Log ticket</button>
+</form>
+<div class="row"><label>Show <select id="show"><option>All</option><option>Open</option><option>In Progress</option><option>Resolved</option></select></label></div>
+<div id="list"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const sample=(title,cat,priority,status,desc,notes)=>({name:'Sample user',title,cat,priority,status,desc,notes});
+let tickets=[
+  sample('Forgot password','Password','High','Resolved','Cannot sign in to email.','Verified identity, reset password and confirmed sign-in.'),
+  sample('Printer not printing','Hardware','Medium','In Progress','Jobs stay in the queue.','Check power and cable, clear the queue, restart the print spooler.'),
+  sample('Wi-Fi keeps dropping','Network','Medium','Open','Laptop disconnects often.','Test another device, forget and rejoin the network, update the driver.')
+];
+try{tickets=JSON.parse(localStorage.getItem('tickets'))||tickets}catch(e){}
+const save=()=>{try{localStorage.setItem('tickets',JSON.stringify(tickets))}catch(e){}};
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function pick(t,key,options){
+  const s=el('select');
+  options.forEach(o=>s.add(new Option(o,o,false,t[key]===o)));
+  s.setAttribute('aria-label',key);
+  s.onchange=()=>{t[key]=s.value;save();draw()};
+  return s;
+}
+function draw(){
+  $('list').replaceChildren();
+  const want=$('show').value;
+  const shown=tickets.filter(t=>want==='All'||t.status===want);
+  if(!shown.length)$('list').append(el('p','No tickets to show.'));
+  shown.forEach(t=>{
+    const box=el('div');box.className='t';
+    const notes=el('textarea');notes.placeholder='Resolution notes';notes.value=t.notes;
+    notes.oninput=()=>{t.notes=notes.value;save()};
+    const row=el('div');row.className='row';
+    row.append(pick(t,'priority',['Low','Medium','High']),pick(t,'status',['Open','In Progress','Resolved']));
+    box.append(el('strong',t.title),el('div',t.cat+' · '+t.name),el('p',t.desc),row,notes);
+    $('list').append(box);
+  });
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  tickets.unshift({name:$('name').value,title:$('title').value,desc:$('desc').value,cat:$('cat').value,priority:'Medium',status:'Open',notes:''});
+  save();e.target.reset();$('show').value='All';draw();
+};
+$('show').onchange=draw;
+draw();
+</script></body></html>
