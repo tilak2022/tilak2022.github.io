@@ -631,7 +631,7 @@
   <!-- EDIT HERE: optional desktop watermark text (shown on wider screens only) -->
   <div class="desktop-brand" aria-hidden="true">
     <strong>Tilak Bohara</strong>
-    <small>BIT Student | Aspiring IT Professional</small>
+    <small>Master of IT Student | Aspiring IT Professional</small>
   </div>
   <!-- END EDIT -->
 
@@ -646,9 +646,10 @@
     <div class="win-body">
       <!-- EDIT HERE: About Me details -->
       <h3><span>Tilak Bohara</span></h3>
-      <p class="tagline"><span>BIT Student | Aspiring IT Professional</span></p>
-      <p><span>Hi, I'm Tilak, a Bachelor of Information Technology student in Sydney.</span></p>
-      <p><span>I'm looking for an entry-level IT role.</span></p>
+      <p class="tagline"><span>Master of IT Student | Aspiring IT Professional</span></p>
+      <p><span>Hi, I'm Tilak, a Master of Information Technology student in Sydney.</span></p>
+      <p><span>My studies include cloud computing, business analysis and project management, and business requirements modelling. I'm looking for an entry-level IT role.</span></p>
+      <p><span>Focus areas: IT support, cloud computing and business analysis.</span></p>
       <!-- END EDIT -->
     </div>
     <div class="statusbar"><span>about.txt</span><span>Ready</span></div>
@@ -693,7 +694,8 @@
         </article>
         <article class="card">
           <h4><span>IT Helpdesk Ticket Tracker</span></h4>
-          <p><span>Planned: log issues, assign priority and track status.</span></p>
+          <p><span>Demo: log issues, set priority, track status and add resolution notes.</span></p>
+          <a href="helpdesk.html">Open the tracker</a>
         </article>
       </div>
       <!-- END EDIT -->
@@ -713,6 +715,8 @@
       <p>Find me here:</p>
       <!-- EDIT HERE: Contact details (replace mailto and href values with your real links) -->
       <ul class="contact-list">
+        <li><span class="k">Email</span><a href="mailto:boharatilak420@gmail.com"><span>boharatilak420@gmail.com</span></a></li>
+        <li><span class="k">LinkedIn</span><a href="https://www.linkedin.com/in/tilak-bohara-59751b22a/"><span>Tilak Bohara</span></a></li>
         <li><span class="k">GitHub</span><a href="https://github.com/tilak2022"><span>tilak2022</span></a></li>
         <li><span class="k">Website</span><a href="https://tilak2022.github.io"><span>tilak2022.github.io</span></a></li>
         <li><span class="k">Location</span><span>Sydney, Australia</span></li>
@@ -1027,7 +1031,7 @@
     { t: "Loading desktop .. About · Interests · Projects · Contact", c: "mag" },
     { t: "System ready.", c: "ok" }
   ];
-  var BOOT_MS = 2100;
+  var BOOT_MS = 1200;
 
   function addLine(line) {
     var d = document.createElement("div");
@@ -1048,7 +1052,7 @@
   }
 
   LINES.forEach(function (line, i) {
-    timers.push(setTimeout(function () { addLine(line); }, 120 + i * 260));
+    timers.push(setTimeout(function () { addLine(line); }, 80 + i * 140));
   });
 
   var start = performance.now();
